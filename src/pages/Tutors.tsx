@@ -78,7 +78,7 @@ type Tutor = {
 export default function TutorsPage() {
   const { unlockedTutorIds } = useUnlockedTutors();
   const [searchParams] = useSearchParams();
-  const appliedUrlSubject = useRef(false);
+  const appliedUrlSubject = useRef<string | null>(null);
 
   // ─── Logged-in user info (for own-profile unblur) ───
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
@@ -178,19 +178,19 @@ export default function TutorsPage() {
   }, []);
 
   useEffect(() => {
-    if (appliedUrlSubject.current) return;
     if (subjectsList.length === 0) return;
 
     const subjectFromUrl = searchParams.get("subject");
-    if (subjectFromUrl) {
-      const match = subjectsList.find(
-        (s) => s.name.toLowerCase() === subjectFromUrl.toLowerCase()
-      );
-      if (match) {
-        setSelectedSubjects([String(match.id)]);
-      }
+    if (!subjectFromUrl) return;
+    if (appliedUrlSubject.current === subjectFromUrl) return; // same subject dobara apply nahi karna
+
+    const match = subjectsList.find(
+      (s) => s.name.toLowerCase() === subjectFromUrl.toLowerCase()
+    );
+    if (match) {
+      setSelectedSubjects([String(match.id)]);
     }
-    appliedUrlSubject.current = true;
+    appliedUrlSubject.current = subjectFromUrl;
   }, [subjectsList, searchParams]);  
 
   /* ── Build query params and fetch tutors ── */
