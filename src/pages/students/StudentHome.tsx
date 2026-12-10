@@ -80,7 +80,10 @@ export default function StudentHome() {
         : `${import.meta.env.VITE_API_BASE_URL?.replace("/api", "")}/${t.profile.profile_img}`
       : `https://ui-avatars.com/api/?name=${t.name}&background=random`,
     rating: parseFloat(t.average_review) || 0,
-    reviews: t.reviews || t.reviews_received || 0,   // fix
+    reviews: (() => {
+      const r = t.reviews_count ?? t.reviews ?? t.reviews_received ?? 0;
+      return Array.isArray(r) ? r.length : Number(r) || 0;
+    })(),
     hourlyRate: parseFloat(t.profile?.rate_per_hour) || 0,
     groupRate: parseFloat(t.profile?.group_rate_per_hour) || 0,
     country: t.country?.name || "N/A",
