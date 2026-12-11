@@ -39,6 +39,30 @@ type Tutor = {
   verified: boolean;      // new
 };
 
+function maskNameInText(
+  text: string | null | undefined,
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+  shouldMask: boolean
+): string {
+  if (!text) return text || "";
+  if (!shouldMask) return text;
+
+  let result = text;
+  const namesToMask = [
+    ...(firstName ? firstName.trim().split(/\s+/) : []),
+    ...(lastName ? lastName.trim().split(/\s+/) : []),
+  ];
+
+  namesToMask.forEach((namePart) => {
+    if (namePart.length < 2) return;
+    const escaped = namePart.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "•••");
+  });
+
+  return result;
+}
+
 const MAX_FAVORITES = 3;
 
 export default function StudentHome() {
@@ -306,7 +330,7 @@ export default function StudentHome() {
         <div className="px-5 pb-4 space-y-3 flex-1">
           {/* Fixed height bio: always reserves 3 lines even if empty */}
           <p className="text-sm text-muted-foreground line-clamp-3 min-h-[3.75rem]">
-            {tutor.intro || ""}
+            {maskNameInText(tutor.intro, tutor.name, tutor.last_name, isLocked)}
           </p>
           <div className="space-y-2 text-sm">
             <div className="flex items-center gap-2 text-muted-foreground">

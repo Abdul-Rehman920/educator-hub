@@ -349,7 +349,11 @@ export function TeacherProfileView({ data, onEdit }: TeacherProfileViewProps) {
             <h3 className="font-semibold text-foreground">Verification Status</h3>
           </div>
           <div className="flex items-center gap-2">
-            {data.certDoc ? (
+            {data.isVerified ? (
+              <Badge className="bg-green-100 text-green-700 border-green-200">
+                <ShieldCheck className="w-3 h-3 mr-1" /> Verified
+              </Badge>            
+            ) : data.certDoc ? (
               <Badge className="bg-primary/10 text-primary border-primary/20">
                 <ShieldCheck className="w-3 h-3 mr-1" /> Verification Submitted
               </Badge>

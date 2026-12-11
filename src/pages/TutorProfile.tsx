@@ -293,6 +293,11 @@ export default function TutorProfile() {
 
   // Contact details popup state
   const [showContactModal, setShowContactModal] = useState(false);
+  
+  // NEW: contact details shown from backend after paying intro fee
+  const [contactInfo, setContactInfo] = useState<{ email?: string; phone?: string; calling_code?: string } | null>(null);
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactError, setContactError] = useState("");
 
   // Stripe & Intro Fee states
   const [stripeKey, setStripeKey] = useState("");
@@ -332,19 +337,17 @@ export default function TutorProfile() {
 
   // ━━━ Fetch Stripe publishable key ━━━
   useEffect(() => {
-    const fetchStripeKey = async () => {
+    if (!showPaymentModal || stripeKey) return;
+    (async () => {
       try {
         const res = await api.get("/stripe/keys");
         const key = res.data?.data?.publishable_key || res.data?.publishable_key || res.data?.key || "";
-        if (key) {
-          setStripeKey(key);
-        }
+        if (key) setStripeKey(key);
       } catch (err) {
         console.error("Failed to fetch Stripe key:", err);
       }
-    };
-    fetchStripeKey();
-  }, []);
+    })();
+  }, [showPaymentModal, stripeKey]);
 
   // ━━━ Fetch tutor data ━━━
   useEffect(() => {
@@ -425,6 +428,30 @@ export default function TutorProfile() {
 
     checkIntroFee();
   }, [tutor, isLoggedInTutor, isOwnProfile]);
+
+  // contact details reveal opening of pop up
+  useEffect(() => {
+    if (!showContactModal || !tutor) return;
+    let cancelled = false;
+
+    (async () => {
+      setContactInfo(null);
+      setContactLoading(true);
+      setContactError("");
+      try {
+        const res = await api.get(`/tutor/contact?teacher_id=${tutor.id}`);
+        if (!cancelled) setContactInfo(res.data);
+      } catch (err: any) {
+        if (!cancelled) {
+          setContactError(err.response?.data?.message || "Could not load contact details.");
+        }
+      } finally {
+        if (!cancelled) setContactLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [showContactModal, tutor?.id]);
 
   // ━━━ Fetch existing review for this tutor (if any) ━━━
   useEffect(() => {
@@ -849,9 +876,9 @@ export default function TutorProfile() {
   const currencySymbol = introFeeCurrency === "usd" ? "$" : introFeeCurrency.toUpperCase() + " ";
   const avatar = tutor.profile?.profile_img || `https://ui-avatars.com/api/?name=${tutor.name}&background=random`;
 
-  const tutorEmail = tutor.email || "";
-  const tutorPhone = tutor.phone
-    ? `+${tutor.country?.calling_code || ""} ${tutor.phone}`
+  const tutorEmail = contactInfo?.email || "";
+  const tutorPhone = contactInfo?.phone
+    ? `+${contactInfo.calling_code || ""} ${contactInfo.phone}`
     : "";
 
   const shouldBlur = !isOwnProfile && !profileUnlocked;
@@ -1294,6 +1321,15 @@ export default function TutorProfile() {
             </DialogHeader>
 
             <div className="space-y-3 py-4">
+              {contactLoading && (
+                <div className="text-center py-6">
+                  <Loader2 className="w-5 h-5 animate-spin mx-auto text-primary" />
+                </div>
+              )}
+              {contactError && (
+                <p className="text-destructive text-sm text-center py-4">{contactError}</p>
+              )}
+
               {tutorEmail && (
                 <a href={`mailto:${tutorEmail}`} className="flex items-center gap-3 p-4 rounded-xl border border-border hover:border-primary/30 hover:bg-primary/5 transition-all">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -1307,7 +1343,7 @@ export default function TutorProfile() {
               )}
 
               {tutorPhone && (
-                <a href={`tel:+${tutor.country?.calling_code || ""}${tutor.phone || ""}`} className="flex items-center gap-3 p-4 rounded-xl border border-border hover:border-primary/30 hover:bg-primary/5 transition-all">
+                <a href={`tel:+${contactInfo?.calling_code || ""}${contactInfo?.phone || ""}`} className="flex items-center gap-3 p-4 rounded-xl border border-border hover:border-primary/30 hover:bg-primary/5 transition-all">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <Phone className="w-5 h-5 text-primary" />
                   </div>
@@ -1318,7 +1354,7 @@ export default function TutorProfile() {
                 </a>
               )}
 
-              {!tutorEmail && !tutorPhone && (
+              {!contactLoading && !contactError && !tutorEmail && !tutorPhone && (
                 <div className="text-center py-6 text-muted-foreground text-sm border border-dashed border-border rounded-xl">
                   Contact details not available for this tutor.
                 </div>

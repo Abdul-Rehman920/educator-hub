@@ -144,6 +144,7 @@ export default function DashboardProfile() {
           verifyFullName: data.name || "",
           verifySocialLink: "",
           verifyPhoto: null,
+          isVerified: Number(data.is_verified ?? data.profile?.is_verified) === 1,
           certDoc: false,
           idDoc: false,
         });

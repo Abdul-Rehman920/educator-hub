@@ -134,6 +134,7 @@ export interface TeacherProfileData {
   lastName: string;
   email: string;
   phone: string;
+  isVerified?: boolean;
   country: string;
   countryId?: number | null;
   callingDigits?: string;
@@ -341,6 +342,8 @@ export function ProfileSetup({
   const [verifyPhoto, setVerifyPhoto] = useState<string | null>(existingProfile?.verifyPhoto || null);
   const [certDoc, setCertDoc] = useState<string | null>(null);
   const [idDoc, setIdDoc] = useState<string | null>(null);
+  const [certFile, setCertFile] = useState<File | null>(null);
+  const [idFile, setIdFile] = useState<File | null>(null);
   const verifyPhotoRef = useRef<HTMLInputElement>(null);
   const certRef = useRef<HTMLInputElement>(null);
   const idRef = useRef<HTMLInputElement>(null);
@@ -624,6 +627,24 @@ export function ProfileSetup({
         });
       }
 
+      // ── Upload verification documents first ──
+      const uploadDoc = async (file: File | null): Promise<string | undefined> => {
+        if (!file) return undefined;
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("type", "document");
+        const r = await fetch(`${API_BASE}/store-image`, {
+          method: "POST",
+          headers: { Authorization: headers.Authorization },
+          body: fd,
+        });
+        if (!r.ok) throw new Error("Document upload failed");
+        const d = await r.json();
+        return d?.path || d?.data?.path || undefined;
+      };
+      const certPath = await uploadDoc(certFile);
+      const idPath = await uploadDoc(idFile);
+
       // ── 9. Verification ──
       await fetch(`${API_BASE}/teacher/store-verification`, {
         method: "POST",
@@ -632,8 +653,8 @@ export function ProfileSetup({
           name: verifyFullName,
           linkedin_url: verifySocialLink || "",
           profile_img: verifyPhoto && !verifyPhoto.startsWith("data:") ? verifyPhoto : undefined,
-          identity_file_front: certDoc || undefined,
-          identity_file_back: idDoc || undefined,
+          identity_file_front: certPath || undefined,
+          identity_file_back: idPath || undefined,
         }),
       });
 
@@ -671,6 +692,7 @@ export function ProfileSetup({
       toast({ title: "Profile saved!", description: "Your profile has been set up successfully." });
 
       const profileData: TeacherProfileData = {
+        isVerified: existingProfile?.isVerified,
         firstName, middleName, lastName, email, phone, country,
         countryId, callingDigits,
         birthMonth, birthYear, profileImage, ratePerHour, groupRate,
@@ -1329,7 +1351,7 @@ export function ProfileSetup({
                   {verifyPhoto ? (<img src={verifyPhoto} alt="Verification" className="w-full h-full object-cover" />) : (<Upload className="w-5 h-5 text-muted-foreground" />)}
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">Photo Upload</p>
+                  <p className="text-sm font-medium text-foreground">Photo Upload <span className="text-muted-foreground font-normal">(optional)</span></p>
                   <p className="text-xs text-muted-foreground">Upload a clear photo of yourself</p>
                 </div>
                 <input ref={verifyPhotoRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, setVerifyPhoto)} />
@@ -1348,12 +1370,12 @@ export function ProfileSetup({
 
               <div className="space-y-3">
                 <div>
-                  <Label className="text-sm">Highest Educational/Professional Certification <span className="text-destructive">*</span></Label>
+                  <Label className="text-sm">Highest Educational/Professional Certification <span className="text-muted-foreground font-normal">(optional)</span></Label>
                   <p className="text-xs text-muted-foreground mb-2">e.g. Masters Degree</p>
                   <Button type="button" variant="outline" onClick={() => certRef.current?.click()} className={cn("w-full justify-start", errors.certDoc && "border-destructive")}>
                     <Upload className="w-4 h-4 mr-2" />{certDoc ? "Document uploaded ✓" : "Upload certification"}
                   </Button>
-                  <input ref={certRef} type="file" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { setCertDoc(e.target.files[0].name); setErrors((p) => ({ ...p, certDoc: "" })); } }} />
+                  <input ref={certRef} type="file" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { setCertDoc(e.target.files[0].name); setCertFile(e.target.files[0]); setErrors((p) => ({ ...p, certDoc: "" })); } }} />
                   {errors.certDoc && <p className="text-xs text-destructive">{errors.certDoc}</p>}
                 </div>
                 <div>
@@ -1362,7 +1384,7 @@ export function ProfileSetup({
                   <Button type="button" variant="outline" onClick={() => idRef.current?.click()} className="w-full justify-start">
                     <Upload className="w-4 h-4 mr-2" />{idDoc ? "Document uploaded ✓" : "Upload photo ID"}
                   </Button>
-                  <input ref={idRef} type="file" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setIdDoc(e.target.files[0].name); }} />
+                  <input ref={idRef} type="file" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { setIdDoc(e.target.files[0].name); setIdFile(e.target.files[0]); } }} />
                 </div>
               </div>
             </div>
