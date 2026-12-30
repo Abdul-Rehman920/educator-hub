@@ -33,6 +33,7 @@ const footerLinks = {
     { name: "About Us", href: "/legal/about-us" },
     { name: "Careers", href: "/legal/careers" },
     { name: "Blog", href: "/blogs" },
+    { name: "FAQs", href: "/faq" }, 
     { name: "Contact", href: "/contact" },
   ],
 };

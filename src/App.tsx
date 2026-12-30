@@ -17,6 +17,7 @@ import LegalPage from "./pages/LegalPage";
 import LegalCenter from "./pages/LegalCenter";
 import BlogListing from "./pages/BlogListing";
 import BlogDetail from "./pages/BlogDetail";
+import Faq from "./pages/Faq";
 import ContactUs from "./pages/ContactUs";
 import DashboardHome from "./pages/dashboard/DashboardHome";
 import DashboardProfile from "./pages/dashboard/DashboardProfile";
@@ -55,6 +56,7 @@ const App = () => (
           <Route path="/legal-center" element={<LegalCenter />} />
           <Route path="/blogs" element={<BlogListing />} />
           <Route path="/blog/:id" element={<BlogDetail />} />
+          <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<ContactUs />} />
 
           {/* Teacher Dashboard - Protected */}
